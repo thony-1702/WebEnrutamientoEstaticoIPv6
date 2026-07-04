@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aprendizaje Académico: Enrutamiento Estático IPv6</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <h1>Laboratorio Práctico: Enrutamiento Estático IPv6</h1>
+        <p>Aprende paso a paso la configuración de arquitecturas de red de próxima generación bajo entornos de emulación Cisco.</p>
+    </header>
+
+    <div class="container">
+
+        <section class="video-section">
+            <h2>🎥 Video Tutorial Explicativo</h2>
+            <p>Sigue los pasos de configuración en tiempo real de esta misma guía práctica dentro de Cisco Packet Tracer.</p>
+            <div class="video-container">
+                <iframe src="https://www.youtube.com/embed/kATFNfK127Q" title="Video tutorial de enrutamiento estático IPv6" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>1. Escenario de Red y Direccionamiento</h2>
+            <p>Para este laboratorio académico utilizaremos tres redes IPv6 principales distribuidas en un entorno de dos routers interconectados:</p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Elemento</th>
+                        <th>Subred IPv6 / Prefijo</th>
+                        <th>Interfaz Asignada</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Red 1 (LAN R1)</strong></td>
+                        <td><code>2001:a:a:a::/64</code></td>
+                        <td>Router 1 - GigabitEthernet 0/0</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Red 2 (LAN R2)</strong></td>
+                        <td><code>2002:a:a:a::/64</code></td>
+                        <td>Router 2 - GigabitEthernet 0/0</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Red WAN (Entre Routers)</strong></td>
+                        <td><code>2003:a:a:a::/64</code></td>
+                        <td>Enlace dedicado entre R1 y R2</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>2. Configuración del Host (Máquina) para IPv6</h2>
+            <p>Para que los equipos finales de cada red puedan comunicarse con sus respectivas puertas de enlace, se deben configurar manualmente en la pestaña <strong>Desktop &gt; IP Configuration</strong> de Packet Tracer:</p>
+            
+            <h3>En la Red 1 (PC de Ejemplo):</h3>
+            <ul>
+                <li><strong>IPv6 Address:</strong> <code>2001:a:a:a::2</code></li>
+                <li><strong>Prefix Length:</strong> <code>64</code></li>
+                <li><strong>IPv6 Gateway:</strong> <code>2001:a:a:a::1</code> <span class="badge badge-important">¡Crucial!</span></li>
+            </ul>
+
+            <h3>En la Red 2 (PC de Ejemplo):</h3>
+            <ul>
+                <li><strong>IPv6 Address:</strong> <code>2002:a:a:a::2</code></li>
+                <li><strong>Prefix Length:</strong> <code>64</code></li>
+                <li><strong>IPv6 Gateway:</strong> <code>2002:a:a:a::1</code></li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h2>3. Configuración del Router para IPv6</h2>
+            <p>A diferencia de IPv4, el sistema operativo Cisco IOS requiere que se habilite explícitamente el reenvío de paquetes IPv6 a nivel global.</p>
+            
+            <h3>Paso Obligatorio Inicial:</h3>
+            <pre>Router(config)# ipv6 unicast-routing</pre>
+
+            <h3>Configuración de Interfaces en Router 1 (R1):</h3>
+            <pre>
+RouterA> enable
+RouterA# configure terminal
+RouterA(config)# hostname R1
+
+! Interfaz LAN conectada a la Red 1
+R1(config)# interface GigabitEthernet 0/0
+R1(config-if)# ipv6 address 2001:a:a:a::1/64
+R1(config-if)# no shutdown
+R1(config-if)# exit
+            </pre>
+
+            <h3>Configuración de Interfaces en Router 2 (R2):</h3>
+            <pre>
+RouterB> enable
+RouterB# configure terminal
+RouterB(config)# hostname R2
+
+! Interfaz LAN conectada a la Red 2
+R2(config)# interface GigabitEthernet 0/0
+R2(config-if)# ipv6 address 2002:a:a:a::1/64
+R2(config-if)# no shutdown
+R2(config-if)# exit
+            </pre>
+        </section>
+
+        <section class="card">
+            <h2>4. Comunicación entre los Routers (Enlace WAN)</h2>
+            <p>Para permitir el intercambio de datos directo, se configuran las interfaces que unen físicamente a ambos routers utilizando el segmento <code>2003:a:a:a::/64</code>.</p>
+            
+            <h3>En el Router 1 (R1):</h3>
+            <pre>
+R1(config)# interface GigabitEthernet 0/1
+R1(config-if)# ipv6 address 2003:a:a:a::1/64
+R1(config-if)# no shutdown
+            </pre>
+
+            <h3>En el Router 2 (R2):</h3>
+            <pre>
+R2(config)# interface GigabitEthernet 0/1
+R2(config-if)# ipv6 address 2003:a:a:a::2/64
+R2(config-if)# no shutdown
+            </pre>
+            <p><em>Prueba de Diagnóstico intermedia: En este punto, un <code>ping 2003:a:a:a::2</code> ejecutado desde R1 hacia R2 ya debe arrojar un resultado exitoso (!!!!!).</em></p>
+        </section>
+
+        <section class="card">
+            <h2>5. Configuración del Enrutamiento Estático IPv6</h2>
+            <p>Para comunicar las subredes de los extremos (Red 1 y Red 2), mapearemos de forma manual el camino utilizando la sintaxis de siguiente salto para evitar errores de autoreferencia.</p>
+            
+            <h3>Comandos aplicados en el Router 1 (R1):</h3>
+            <p>Para que R1 conozca la Red 2, debe enviar los datos a través de la interfaz WAN vecina de R2:</p>
+            <pre>R1(config)# ipv6 route 2002:a:a:a::/64 2003:a:a:a::2</pre>
+
+            <h3>Comandos aplicados en el Router 2 (R2):</h3>
+            <p>Para que R2 conozca la Red 1, debe enviar los datos a través de la interfaz WAN vecina de R1:</p>
+            <pre>R2(config)# ipv6 route 2001:a:a:a::/64 2003:a:a:a::1</pre>
+
+            <h3>Verificación de la Tabla de Rutas:</h3>
+            <pre>R1# show ipv6 route</pre>
+            <p>Deberás observar una línea antepuesta con la letra <strong>"S"</strong> que valide que el prefijo remoto ha sido correctamente indexado.</p>
+        </section>
+
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Plataforma de Aprendizaje Académico - Redes e Infraestructura IPv6</p>
+    </footer>
+
+</body>
+</html>
